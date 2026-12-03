@@ -1,6 +1,6 @@
 /* Офлайн-режим: сайт открывается и без интернета после первого захода. */
-const CACHE = 'zakony-kz-v1';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/app.js', 'manifest.webmanifest',
+const CACHE = 'zakony-kz-v2';
+const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/police.js', 'js/app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
