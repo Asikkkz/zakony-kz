@@ -20,7 +20,9 @@ const tg = m => money(m * MRP);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const strip = s => String(s).replace(/<[^>]+>/g, '');
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+MODULES.forEach((m, i) => { m.num = i + 1; });
 const modById = id => MODULES.find(m => m.id === id);
+const POLICE_IDS = ['road', 'street', 'jail', 'home'];
 const allLaws = () => MODULES.flatMap(m => m.laws.map((l, i) => ({ m, l, i })));
 const LETTERS = ['А', 'Б', 'В', 'Г', 'Д'];
 const KIND = { base: ['База', ''], trap: ['С подвохом', 'trap'], logic: ['На логику', 'new'] };
@@ -41,7 +43,15 @@ const I = {
   right: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   left: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   play: '<path d="M7 5v14l11-7z"/>',
-  redo: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/>'
+  redo: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/>',
+  stop: '<path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/><path d="M12 8v5M12 16.5v.01"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  lock: '<rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5M12 15v2"/>',
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5M10 20v-5h4v5"/>',
+  wallet: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"/><path d="M16 13.5h.01"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'
 };
 const icon = (n, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" class="${cls}">${I[n]}</svg>`;
 
@@ -94,20 +104,21 @@ function viewHome() {
   app.innerHTML = `
   <section class="hero">
     <div class="pills"><span class="pill">Казахстан · данные на ${DATA_DATE}</span></div>
-    <h1>Законы, которые реально пригодятся</h1>
-    <p>Сначала всё про вождение — от самых частых нарушений к редким. Потом как защищать свои права: полиция, штрафы, покупки.</p>
+    <h1>Знай статьи — и с тобой будут говорить по закону</h1>
+    <p>Что полицейский обязан, что вправе, а что нет — с номерами статей и готовыми фразами. На дороге, на улице, при задержании и дома. Потом — штрафы ПДД и покупки.</p>
   </section>
   <div class="stats">
     <div class="card stat"><b>${tl}/${tt}</b><span>законов изучено</span></div>
-    <div class="card stat"><b>${bestTxt('drive')}</b><span>тест «За рулём»</span></div>
-    <div class="card stat"><b>${bestTxt('rights')}</b><span>тест «Защита прав»</span></div>
+    <div class="card stat"><b>${MODULES.filter(m => (st.best[m.id] || 0) >= 80).length}/${MODULES.length}</b><span>тестов на 80%+</span></div>
+    <div class="card stat"><b>${bestTxt('exam')}</b><span>экзамен</span></div>
   </div>
   ${cont}
   <div class="steps" style="margin-top:14px">
-    <div class="card step"><b>1. Читай</b>коротко, по делу, с примерами</div>
+    <div class="card step"><b>1. Читай</b>статья, суть и что сказать</div>
     <div class="card step"><b>2. Проверь</b>один вопрос после каждого закона</div>
     <div class="card step"><b>3. Тест</b>с подвохами и на логику</div>
   </div>
+  <h2 style="margin-top:22px">Полиция: твои права по статьям</h2>
   ${MODULES.map(m => {
     const n = learnedIn(m);
     return `<a class="card mcard" data-mod="${m.id}" href="#/m/${m.id}">
@@ -120,11 +131,11 @@ function viewHome() {
         <div class="meta"><span>${n} из ${m.laws.length} законов</span><span>тест: ${bestTxt(m.id)}</span></div>
       </div>
       ${icon('chev', 'chev')}
-    </a>`;
+    </a>${m.id === 'home' ? '<h2 style="margin-top:22px">Штрафы и покупки</h2>' : ''}`;
   }).join('')}
   <div class="links">
     <a class="btn" href="#/t/exam" data-mod="exam">${icon('target')}Экзамен<small>20 вопросов вперемешку</small></a>
-    <a class="btn" href="#/cheat">${icon('list')}Шпаргалка<small>все штрафы и сроки</small></a>
+    <a class="btn" href="#/cheat">${icon('list')}Шпаргалка<small>статьи, фразы, штрафы</small></a>
   </div>
   <a class="btn ghost block" href="#/about" style="margin-top:10px">${icon('info')}Источники и как это работает</a>
   <p class="foot">1 МРП в ${MRP_YEAR} году = ${money(MRP)}. Сайт помогает учить законы, но это не юридическая консультация.</p>`;
@@ -205,10 +216,16 @@ function viewLaw(m, idx) {
     <div class="pills"><span class="pill">${esc(l.tag)}</span>${l.isNew ? `<span class="pill new">Новое: ${esc(l.isNew)}</span>` : ''}</div>
   </div>
   <div class="short"><span class="lbl">Коротко</span>${l.short}</div>
+  ${l.law ? `<h2>Что написано в законе</h2>${l.law.map(x => `<div class="card lawq">
+      <span class="pill acc">${icon('book')}${esc(x.r)}</span>
+      ${x.q ? `<p class="q">«${esc(x.q)}»</p>` : ''}${x.s ? `<p class="s">${x.q ? 'Суть: ' : ''}${esc(x.s)}</p>` : ''}
+    </div>`).join('')}` : ''}
   <div class="text">${l.text.map(p => `<p>${p}</p>`).join('')}</div>
+  ${l.say ? `<div class="box say">${icon('chat')}<div><span class="lbl">Скажи так</span><p class="sayq">${esc(l.say)}</p><button class="copy" data-copy="${esc(l.say.replace(/[«»]/g, ''))}">Скопировать</button></div></div>` : ''}
+  ${l.limit ? `<div class="box limit">${icon('ban')}<div><span class="lbl">Где граница</span>${l.limit}</div></div>` : ''}
   ${l.fines ? `<h2>Чем грозит</h2><div class="card fines">${l.fines.map(f => fineRow(f)).join('')}</div>
-    ${hasMRP ? `<p class="note">1 МРП в ${MRP_YEAR} году = ${money(MRP)}. Штраф можно оплатить за полцены в течение 7 суток (${m.id === 'rights' ? 'закон «Скидка 50% на штраф»' : 'подробно — в модуле «Защита прав»'}).</p>` : ''}` : ''}
-  <div class="box life">${icon('bulb')}<div><span class="lbl">В жизни</span>${l.life}</div></div>
+    ${hasMRP ? `<p class="note">1 МРП в ${MRP_YEAR} году = ${money(MRP)}. Штраф можно оплатить за полцены в течение 7 суток (${m.id === 'money' ? 'закон «Скидка 50% на штраф»' : 'подробно — в модуле «Штрафы и покупки»'}).</p>` : ''}` : ''}
+  ${l.life ? `<div class="box life">${icon('bulb')}<div><span class="lbl">В жизни</span>${l.life}</div></div>` : ''}
   <div class="box trap">${icon('alert')}<div><span class="lbl">Подвох</span>${l.trap}</div></div>
   <div class="card quiz">
     <div class="qkind"><span class="pill acc">Проверь себя</span></div>
@@ -223,6 +240,11 @@ function viewLaw(m, idx) {
     <button class="btn primary" id="done" style="flex:4">${st.learned[key] ? 'Дальше' : 'Понял'}${last ? ' — к тесту' : ''} ${icon('right')}</button>
   </div>`;
   renderQuiz($('#chk'), l.check, ok => { st.checks[key] = ok ? 1 : 0; save(); });
+  app.querySelectorAll('.copy').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Скопировано'; }
+    catch (e) { b.textContent = 'Не вышло скопировать'; }
+    setTimeout(() => { b.textContent = 'Скопировать'; }, 1600);
+  });
   $('#done').onclick = () => {
     st.learned[key] = 1; save();
     location.hash = last ? '#/m/' + m.id + '/done' : `#/l/${m.id}/${idx + 2}`;
@@ -298,13 +320,14 @@ function viewResult() {
 
 /* ---------- Шпаргалка ---------- */
 const DEADLINES = [
-  ['Скидка 50% на штраф', '7 суток', 'без выходных и праздников', 'rights', 'half'],
-  ['Жалоба на штраф', '10 суток', 'со дня вручения постановления', 'rights', 'appeal'],
-  ['Полная оплата штрафа', '30 суток', 'со вступления постановления в силу', 'rights', 'pay'],
-  ['Возврат товара без брака', '14 дней', 'календарных, с передачи товара', 'rights', 'return14'],
-  ['Ответ продавца на претензию', '10 дней', 'календарных', 'rights', 'defect'],
-  ['Требования по браку без гарантии', '2 года', 'с передачи товара', 'rights', 'defect'],
-  ['Административное задержание', '3 часа', 'по общему правилу', 'rights', 'lawyer'],
+  ['Административное задержание', '3 часа', 'с минуты фактического задержания', 'jail', 'hours'],
+  ['Скидка 50% на штраф', '7 суток', 'без выходных и праздников', 'money', 'half'],
+  ['Жалоба на штраф', '10 суток', 'со дня вручения постановления', 'money', 'appeal'],
+  ['Полная оплата штрафа', '30 суток', 'со вступления постановления в силу', 'money', 'pay'],
+  ['Жалоба на полицейского в «Закон и порядок»', '20 раб. дней', 'срок рассмотрения', 'home', 'complain'],
+  ['Возврат товара без брака', '14 дней', 'календарных, с передачи товара', 'money', 'return14'],
+  ['Ответ продавца на претензию', '10 дней', 'календарных', 'money', 'defect'],
+  ['Требования по браку без гарантии', '2 года', 'с передачи товара', 'money', 'defect'],
   ['Пересдача теории по направлению', '2 месяца', 'иначе права прекращают', 'drive', 'speed'],
   ['Европротокол: предел ущерба', '100 МРП', tg(100), 'drive', 'dtp']
 ];
@@ -312,14 +335,23 @@ function viewCheat() {
   frame({ title: 'Шпаргалка', back: '#/' });
   app.innerHTML = `
   <h1>Шпаргалка</h1>
-  <p class="muted">Все цифры в одном месте. Нажми на строку, чтобы открыть закон.</p>
-  <input class="search" id="q" type="search" placeholder="Поиск: телефон, тонировка, 14 дней…" autocomplete="off">
+  <p class="muted">Статьи, фразы, сроки и штрафы в одном месте. Нажми на строку, чтобы открыть закон.</p>
+  <input class="search" id="q" type="search" placeholder="Поиск: досмотр, телефон, 789, адвокат…" autocomplete="off">
   <div id="res" class="cheat"></div>`;
   const res = $('#res');
   const draw = (raw) => {
     const q = raw.trim().toLowerCase();
     const hit = (...t) => !q || t.join(' ').toLowerCase().includes(q);
     let out = '';
+    const pol = MODULES.filter(m => POLICE_IDS.includes(m.id));
+    const arts = [];
+    pol.forEach(m => m.laws.forEach((l, i) => (l.law || []).forEach(x => {
+      if (hit(x.r, x.q || '', x.s || '', l.title)) arts.push(`<a href="#/l/${m.id}/${i + 1}"><div class="art"><b>${esc(x.r)}</b><span>${esc(x.s || x.q)}</span></div></a>`);
+    })));
+    if (arts.length) out += `<h2>${icon('book')}Статьи для разговора с полицией</h2><div class="card arts">${arts.join('')}</div>`;
+    const says = [];
+    pol.forEach(m => m.laws.forEach((l, i) => { if (l.say && hit(l.title, l.say)) says.push(`<a href="#/l/${m.id}/${i + 1}"><div class="art"><b>${esc(l.title)}</b><span>${esc(l.say)}</span></div></a>`); }));
+    if (says.length) out += `<h2>${icon('chat')}Готовые фразы</h2><div class="card arts">${says.join('')}</div>`;
     const dl = DEADLINES.filter(d => hit(d[0], d[1], d[2]));
     if (dl.length) out += `<h2>Сроки и цифры</h2><div class="card fines">${dl.map(d => {
       const mm = modById(d[3]), i = mm.laws.findIndex(l => l.id === d[4]);
@@ -344,7 +376,8 @@ function viewAbout() {
   frame({ title: 'Источники', back: '#/' });
   app.innerHTML = `
   <h1>Как это работает</h1>
-  <p>Законы идут по порядку: сначала то, на чём ловят чаще всего, потом реже. Модуль 1 — вождение, модуль 2 — как защищать свои права.</p>
+  <p>Сначала — твои права в разговоре с полицией: на дороге, на улице, при задержании и дома. В каждом законе есть номер статьи, текст закона, что сказать и где граница, которую нельзя переходить. Потом — штрафы ПДД и покупки.</p>
+  <p>Главное правило: <b>на месте спокойно называешь статью, снимаешь на видео и выполняешь законные требования, а спор выигрываешь потом — жалобой</b>. Неповиновение полиции (ст. 667 КоАП) — это 30 МРП или арест до 15 суток, даже если полицейский был неправ.</p>
   <p>Почти все штрафы в Казахстане считаются в <b>МРП</b> — месячных расчётных показателях. В ${MRP_YEAR} году 1 МРП = <b>${money(MRP)}</b>. МРП меняется каждый год, поэтому учи число МРП: так знания не устареют.</p>
   <p>Прогресс и результаты тестов хранятся только на этом устройстве, в браузере.</p>
   <div class="box trap">${icon('alert')}<div><span class="lbl">Важно</span>Это учебный сайт, а не юридическая консультация. Данные проверены на ${DATA_DATE}. Законы меняются — в спорной ситуации сверяйся с <a href="https://adilet.zan.kz" target="_blank" rel="noopener">adilet.zan.kz</a> или иди к юристу.</div></div>
