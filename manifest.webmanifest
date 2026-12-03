@@ -1,0 +1,16 @@
+{
+  "name": "Законы РК — учи по порядку",
+  "short_name": "Законы РК",
+  "description": "Законы Казахстана для водителя и защита прав: объяснения, штрафы 2026, тесты с подвохом.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#f6f5f1",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
